@@ -20,6 +20,7 @@ export const decodeJWT = (token) => {
     
     return {
       email: userData.sub, // 'sub' is the standard JWT claim for subject (email)
+      userId: userData.userId, // Extract user ID from token
       role: userData.roles && userData.roles.length > 0 ? userData.roles[0] : 'USER',
       exp: userData.exp,
       iat: userData.iat

@@ -8,6 +8,7 @@ import Checkout from "./pages/Checkout";
 import UserProfile from './pages/UserProfile';
 import Orders from './pages/Orders';
 import Admin from './pages/Admin';
+import ResetPassword from './pages/ResetPassword';
 import { useAuth } from './hooks/useAuth';
 import { useDispatch } from 'react-redux';
 import { initializeCart } from './slices/cartSlice';
@@ -67,6 +68,7 @@ const AppContent = () => {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/product/:productId" element={<ProductPage />} />
         <Route path="/auth" element={<Auth />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/profile" element={<UserProfile />} />
         <Route path="/orders" element={<Orders />} />
         <Route path="/admin" element={<Admin />} />

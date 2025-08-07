@@ -5,6 +5,10 @@ import { login, signup } from '../slices/authSlice';
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState('');
+  const [forgotPasswordMessage, setForgotPasswordMessage] = useState('');
+  const [isForgotPasswordSubmitting, setIsForgotPasswordSubmitting] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const auth = useSelector(state => state.auth);
@@ -43,6 +47,81 @@ const Auth = () => {
       setIsSubmitting(false);
     }
   };
+
+  const handleForgotPassword = async (e) => {
+    e.preventDefault();
+    setIsForgotPasswordSubmitting(true);
+    setForgotPasswordMessage('');
+
+    try {
+      const response = await fetch('http://localhost:8085/tricto/auth/forgot-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: forgotPasswordEmail,
+        }),
+      });
+
+      if (response.ok) {
+        setForgotPasswordMessage('Password reset email sent! Check your inbox.');
+      } else {
+        const errorData = await response.json();
+        setForgotPasswordMessage(errorData.message || 'Failed to send reset email');
+      }
+    } catch (error) {
+      setForgotPasswordMessage('An error occurred. Please try again.');
+    } finally {
+      setIsForgotPasswordSubmitting(false);
+    }
+  };
+
+  if (showForgotPassword) {
+    return (
+      <section className="min-h-screen bg-white flex justify-center items-center px-4">
+        <div className="max-w-md w-full shadow-xl rounded-xl p-8 border border-gray-200">
+          <h2 className="text-3xl font-palanquin font-bold text-center mb-6 text-coral-red">
+            Forgot Password
+          </h2>
+          
+          {forgotPasswordMessage && (
+            <div className={`mb-4 p-3 rounded-lg text-center ${
+              forgotPasswordMessage.includes('sent') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+            }`}>
+              {forgotPasswordMessage}
+            </div>
+          )}
+
+          <form onSubmit={handleForgotPassword} className="flex flex-col gap-4 font-montserrat">
+            <input
+              type="email"
+              placeholder="Enter your email"
+              value={forgotPasswordEmail}
+              onChange={(e) => setForgotPasswordEmail(e.target.value)}
+              required
+              className="px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-coral-red"
+            />
+
+            <button
+              type="submit"
+              disabled={isForgotPasswordSubmitting}
+              className="bg-coral-red text-white py-3 rounded-lg font-semibold hover:opacity-80 transition-opacity disabled:opacity-50"
+            >
+              {isForgotPasswordSubmitting ? 'Sending...' : 'Send Reset Email'}
+            </button>
+          </form>
+
+          <button
+            onClick={() => setShowForgotPassword(false)}
+            className="mt-4 w-full text-coral-red font-semibold hover:opacity-80 transition-opacity"
+          >
+            Back to Login
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="min-h-screen bg-white flex justify-center items-center px-4">
@@ -118,12 +197,20 @@ const Auth = () => {
         )}
 
         {isLogin && (
-          <p className="mt-4 text-center text-sm text-slate-gray">
-            Don't have an account?{' '}
-            <button onClick={() => setIsLogin(false)} className="text-coral-red font-semibold">
-              Sign Up
+          <div className="mt-4 text-center">
+            <button 
+              onClick={() => setShowForgotPassword(true)}
+              className="text-coral-red font-semibold text-sm hover:opacity-80 transition-opacity"
+            >
+              Forgot Password?
             </button>
-          </p>
+            <p className="mt-2 text-sm text-slate-gray">
+              Don't have an account?{' '}
+              <button onClick={() => setIsLogin(false)} className="text-coral-red font-semibold">
+                Sign Up
+              </button>
+            </p>
+          </div>
         )}
 
         {!isLogin && (

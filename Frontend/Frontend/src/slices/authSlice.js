@@ -79,7 +79,7 @@ export const login = createAsyncThunk('auth/login', async (credentials) => {
       
       // Create user object with JWT token and decoded information
       const userObject = {
-        id: 1, // TODO: Get from JWT token or backend response
+        id: decodedToken ? decodedToken.userId : 1, // Use actual user ID from token
         name: credentials.name || credentials.email.split('@')[0], // Use email prefix as name
         email: decodedToken ? decodedToken.email : credentials.email,
         role: decodedToken ? decodedToken.role : 'USER',
@@ -88,6 +88,7 @@ export const login = createAsyncThunk('auth/login', async (credentials) => {
       };
       
       console.log('Created user object with token:', userObject.token ? 'Token present' : 'No token');
+      console.log('User ID:', userObject.id);
       console.log('User role:', userObject.role);
       console.log('User email:', userObject.email);
       console.log('Full user object:', userObject);

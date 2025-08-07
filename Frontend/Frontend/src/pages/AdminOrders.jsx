@@ -8,6 +8,8 @@ const AdminOrders = () => {
   const [showOrderDetails, setShowOrderDetails] = useState(false);
   const [filterStatus, setFilterStatus] = useState('all');
   const [message, setMessage] = useState({ text: '', type: '' }); // 'success' or 'error'
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState(null);
 
   const authState = useSelector(state => state.auth);
 
@@ -18,7 +20,7 @@ const AdminOrders = () => {
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8085/tricto/orders', {
+      const response = await fetch('http://localhost:8085/tricto/orders/getAllOrdersForAdmin', {
         headers: {
           'Authorization': `Bearer ${authState.profile?.token}`
         }
@@ -58,6 +60,38 @@ const AdminOrders = () => {
       setMessage({ text: `❌ Error updating order status: ${error.message}`, type: 'error' });
       setTimeout(() => setMessage({ text: '', type: '' }), 5000);
     }
+  };
+
+  const handleDeleteOrder = async (orderId) => {
+    try {
+      const response = await fetch(`http://localhost:8085/tricto/orders/deleteOrderById/${orderId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${authState.profile?.token}`
+        }
+      });
+      
+      if (response.ok) {
+        fetchOrders();
+        setMessage({ text: '✅ Order deleted successfully!', type: 'success' });
+        setTimeout(() => setMessage({ text: '', type: '' }), 3000);
+        setShowDeleteConfirm(false);
+        setOrderToDelete(null);
+      } else {
+        const errorData = await response.json();
+        setMessage({ text: `❌ Failed to delete order: ${errorData.message || 'Unknown error'}`, type: 'error' });
+        setTimeout(() => setMessage({ text: '', type: '' }), 5000);
+      }
+    } catch (error) {
+      console.error('Error deleting order:', error);
+      setMessage({ text: `❌ Error deleting order: ${error.message}`, type: 'error' });
+      setTimeout(() => setMessage({ text: '', type: '' }), 5000);
+    }
+  };
+
+  const confirmDeleteOrder = (order) => {
+    setOrderToDelete(order);
+    setShowDeleteConfirm(true);
   };
 
   const openOrderDetails = (order) => {
@@ -247,12 +281,58 @@ const AdminOrders = () => {
                           <option value="delivered">Delivered</option>
                           <option value="cancelled">Cancelled</option>
                         </select>
+                        <button
+                          onClick={() => confirmDeleteOrder(order)}
+                          className="text-red-600 hover:text-red-900"
+                        >
+                          Delete
+                        </button>
                       </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirm && orderToDelete && (
+        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+          <div className="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div className="mt-3">
+              <div className="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full">
+                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+              </div>
+              <div className="mt-2 text-center">
+                <h3 className="text-lg font-medium text-gray-900">Delete Order</h3>
+                <div className="mt-2 px-7 py-3">
+                  <p className="text-sm text-gray-500">
+                    Are you sure you want to delete order #{orderToDelete.orderId}? This action cannot be undone.
+                  </p>
+                </div>
+                <div className="flex justify-center space-x-3 mt-4">
+                  <button
+                    onClick={() => {
+                      setShowDeleteConfirm(false);
+                      setOrderToDelete(null);
+                    }}
+                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => handleDeleteOrder(orderToDelete.orderId)}
+                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -334,6 +414,12 @@ const AdminOrders = () => {
               </div>
 
               <div className="flex justify-end space-x-3 mt-6">
+                <button
+                  onClick={() => confirmDeleteOrder(selectedOrder)}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700"
+                >
+                  Delete Order
+                </button>
                 <button
                   onClick={() => setShowOrderDetails(false)}
                   className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
